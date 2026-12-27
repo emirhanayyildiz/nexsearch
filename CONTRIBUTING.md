@@ -2,6 +2,10 @@
 
 Use Node.js 24 and Python 3.12 to match the versions used by CI. Run the commands below from the repository root.
 
+## Before You Contribute (Star Requirement)
+
+All pull requests target the `master` branch. Before opening an external pull request, please **star this repository** on GitHub — external pull requests are automatically checked by [`.github/workflows/star-check.yml`](.github/workflows/star-check.yml) (`star-check`).
+
 ## Repository layout
 
 - `site/` contains the static site and its browser assets. The source templates are in `pages/`.
