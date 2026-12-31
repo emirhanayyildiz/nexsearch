@@ -95,6 +95,10 @@ The search relay runs with Node 20+ and needs `RELAY_SECRET` (at least 32 charac
 RELAY_SECRET=... PORT=8120 node relay/relay.mjs
 ```
 
+## Architecture and security notes
+
+See [docs/architecture.md](docs/architecture.md) for the request flow, key design decisions, privacy boundaries, and validation items.
+
 ## Credits
 
 - Angel and column photographs: The Metropolitan Museum of Art, Open Access (CC0).
