@@ -6,7 +6,7 @@
   <a href="https://nexsearchh.vercel.app"><img src="https://img.shields.io/badge/live-nexsearchh.vercel.app-a8d8dd?style=flat-square&labelColor=0f1e26" alt="Live"></a>
   <img src="https://img.shields.io/badge/relay-Cloudflare%20Workers-a8d8dd?style=flat-square&labelColor=0f1e26" alt="Relay: Cloudflare Workers">
   <img src="https://img.shields.io/badge/languages-TR%20%7C%20EN-a8d8dd?style=flat-square&labelColor=0f1e26" alt="Languages: Turkish and English">
-  <img src="https://img.shields.io/badge/license-all%20rights%20reserved-a8d8dd?style=flat-square&labelColor=0f1e26" alt="License: all rights reserved">
+  <img src="https://img.shields.io/badge/license-MIT-a8d8dd?style=flat-square&labelColor=0f1e26" alt="License: MIT">
 </p>
 
 NexSearch is a search page that sends every search and every site you open through a web relay.
@@ -30,13 +30,13 @@ and settings never leave the browser.
 ## Features
 
 - **Everything through the relay**: searches, results, and every link you click on them open through the relay, so your IP address never reaches the engine or the site.
-- **Its own relay**: a Cloudflare Worker rewrites pages on the fly (HTMLRewriter) and adds a strict CSP, so a request it cannot rewrite is blocked instead of leaking your IP.
+- **Its own relay**: a Cloudflare Worker rewrites pages on the fly (HTMLRewriter) and adds a restrictive network policy that limits page resource connections to the relay origin. Inline scripts remain enabled for compatibility, so this is not a strict nonce-based CSP.
 - **Search relay**: DuckDuckGo, Bing and Google's suggestion service block Cloudflare's addresses, so the Worker fetches them through a small, key-protected relay on a separate server. It only opens those hosts, never sees the visitor's IP and sends a generic User-Agent.
 - **Quick search shortcuts**: `!yt`, `!w`, `!gh`, `!r`, `!x`, `!t`, `!m`, `!a` and more, at the start or end of a search.
 - **Shortcuts with real logos**: bundled brand logos for well-known sites, other icons fetched through the relay; three pinned shortcuts are shown to everyone.
 - **Turkish and English**: visitors whose browser isn't set to Turkish are sent to `/en` on their first visit; the TR/EN switch is remembered.
 - **Night theme**: a moonlit cathedral vault with marble angels at three depths, one arm crossing in front of the headline; liquid glass surfaces and a glass dropdown. Scroll parallax only, and none when reduced motion is on.
-- **No database, no analytics**: shortcuts, the last 30 searches and the last 50 sites live in `localStorage`.
+- **No application database or product analytics**: shortcuts, the last 30 searches and the last 50 sites live in `localStorage`. Operational security logging is disclosed on the privacy page.
 
 ## How a search travels
 
@@ -99,6 +99,10 @@ RELAY_SECRET=... PORT=8120 node relay/relay.mjs
 
 See [docs/architecture.md](docs/architecture.md) for the request flow, key design decisions, privacy boundaries, and validation items.
 
+## Upstream origin and attribution
+
+This repository is a maintained adaptation of [omerdeb/nexsearch](https://github.com/omerdeb/nexsearch). The original codebase and its contributors are credited in the upstream history; the MIT copyright and permission notice in `LICENSE` must be preserved. Changes made in this repository should be described as maintenance or adaptation unless independently authored.
+
 ## Credits
 
 - Angel and column photographs: The Metropolitan Museum of Art, Open Access (CC0).
@@ -111,4 +115,4 @@ Static HTML/CSS/JS · Python (build and preview, no dependencies) · Cloudflare 
 
 ## License
 
-All rights reserved. The source is public for reading; no licence to reuse it is granted.
+MIT. The copyright and permission notice in [LICENSE](LICENSE) must remain with copies and substantial portions of the software.
