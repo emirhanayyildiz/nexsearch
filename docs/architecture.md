@@ -16,7 +16,7 @@ Browser
                     +--> supported search / suggestion hosts
 ```
 
-The browser-facing Worker is responsible for routing requests through the relay and rewriting supported page resources. A separate relay is used for search services that do not accept requests from Cloudflare Worker addresses.
+The browser-facing Worker is responsible for routing requests through the relay and rewriting supported page resources. A separate relay is used for search services that do not accept requests from Cloudflare Worker addresses. Cross-origin reads are allowed only from the production NexSearch origin and the documented local preview origins; additional preview origins must be explicitly configured with the `APP_ORIGINS` Worker variable.
 
 ## Key decisions
 
@@ -42,6 +42,8 @@ The project describes blocking requests that cannot be rewritten rather than sil
 
 - Treat remote page content as untrusted.
 - Keep relay credentials server-side.
+- Do not expose wildcard CORS on the proxy. Allow browser reads only from explicitly trusted NexSearch origins.
+- Keep the default origin list synchronized with the deployed frontend; use `APP_ORIGINS` only for known preview or custom domains.
 - Maintain a strict upstream host allowlist.
 - Review redirects and rewritten resource URLs for possible direct-network escape paths.
 - Do not describe the relay as providing complete anonymity. Browser fingerprinting, account sign-in, endpoint behavior, and other signals are outside the narrow claim that a destination sees the relay address instead of the visitor's direct IP.

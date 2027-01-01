@@ -151,15 +151,34 @@ function getCookie(req, name) {
 
 /* ── Yanıtlar ── */
 
-function cors(h = new Headers()) {
-  h.set('access-control-allow-origin', '*');
-  h.set('access-control-allow-methods', 'GET, HEAD, POST, OPTIONS');
-  h.set('access-control-allow-headers', 'content-type');
+const DEFAULT_CORS_ORIGINS = new Set([
+  'https://nexsearchh.vercel.app',
+  'http://localhost:8765',
+  'http://127.0.0.1:8765',
+]);
+
+function isAllowedOrigin(origin, env = {}) {
+  if (!origin) return false;
+  const configured = String(env.APP_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
+  return DEFAULT_CORS_ORIGINS.has(origin) || configured.includes(origin);
+}
+
+function cors(h = new Headers(), request, env) {
+  const origin = request?.headers.get('origin');
+  if (isAllowedOrigin(origin, env)) {
+    h.set('access-control-allow-origin', origin);
+    h.set('access-control-allow-methods', 'GET, HEAD, POST, OPTIONS');
+    h.set('access-control-allow-headers', 'content-type');
+    h.append('vary', 'Origin');
+  } else {
+    h.delete('access-control-allow-origin');
+    h.delete('access-control-allow-credentials');
+  }
   return h;
 }
 
-function textResponse(status, message) {
-  const h = cors(new Headers({ 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }));
+function textResponse(status, message, request, env) {
+  const h = cors(new Headers({ 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }), request, env);
   return new Response(message + '\n', { status, headers: h });
 }
 
@@ -275,8 +294,8 @@ function logVisit(request, target, status) {
 
 async function proxy(request, target, env) {
   const self = new URL(request.url);
-  if (target.host === self.host) return textResponse(400, 'Aktarıcı kendisini açamaz.');
-  if (isBlockedHost(target.hostname)) return textResponse(403, 'Bu adres açılamaz.');
+  if (target.host === self.host) return textResponse(400, 'Aktarıcı kendisini açamaz.', request, env);
+  if (isBlockedHost(target.hostname)) return textResponse(403, 'Bu adres açılamaz.', request, env);
 
   const fwd = new Headers();
   for (const k of FORWARD_REQUEST_HEADERS) { const v = request.headers.get(k); if (v) fwd.set(k, v); }
@@ -299,25 +318,25 @@ async function proxy(request, target, env) {
       res = await fetch(env.RELAY_URL + '?u=' + encodeURIComponent(target.href), {
         method: method === 'HEAD' ? 'GET' : method, headers: fwd, redirect: 'manual', body,
       });
-      if (res.status === 401 || res.status === 403) return textResponse(502, 'Arama rölesi isteği reddetti.');
+      if (res.status === 401 || res.status === 403) return textResponse(502, 'Arama rölesi isteği reddetti.', request, env);
     } else {
       res = await fetch(target.href, { method, headers: fwd, redirect: 'manual', body });
     }
   } catch (err) {
-    return textResponse(502, 'Hedef siteye ulaşılamadı: ' + target.host);
+    return textResponse(502, 'Hedef siteye ulaşılamadı: ' + target.host, request, env);
   }
 
   if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
     let next;
-    try { next = new URL(res.headers.get('location'), target); } catch { return textResponse(502, 'Hedef geçersiz bir yönlendirme döndürdü.'); }
-    if (next.protocol !== 'http:' && next.protocol !== 'https:') return textResponse(502, 'Hedef desteklenmeyen bir adrese yönlendirdi.');
+    try { next = new URL(res.headers.get('location'), target); } catch { return textResponse(502, 'Hedef geçersiz bir yönlendirme döndürdü.', request, env); }
+    if (next.protocol !== 'http:' && next.protocol !== 'https:') return textResponse(502, 'Hedef desteklenmeyen bir adrese yönlendirdi.', request, env);
     return redirect(toProxyPath(next), res.status === 307 || res.status === 308 ? res.status : 302);
   }
 
   const headers = new Headers(res.headers);
   for (const k of STRIP_RESPONSE_HEADERS) headers.delete(k);
   headers.set('x-robots-tag', 'noindex');
-  cors(headers);
+  cors(headers, request, env);
   const type = (headers.get('content-type') || '').toLowerCase();
 
   if (method === 'HEAD' || res.status === 204 || res.status === 304) {
@@ -340,29 +359,29 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors() });
-    if (!['GET', 'HEAD', 'POST'].includes(request.method)) return textResponse(405, 'Bu yöntem desteklenmiyor.');
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(new Headers(), request, env) });
+    if (!['GET', 'HEAD', 'POST'].includes(request.method)) return textResponse(405, 'Bu yöntem desteklenmiyor.', request, env);
 
     if (url.pathname === '/health') {
       return new Response(JSON.stringify({ ok: true }), {
-        headers: cors(new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' })),
+        headers: cors(new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' }), request, env),
       });
     }
 
     if (url.pathname.startsWith(PREFIX)) {
       const target = targetFromProxyPath(url);
-      if (!target) return textResponse(400, 'Geçersiz aktarıcı adresi.');
+      if (!target) return textResponse(400, 'Geçersiz aktarıcı adresi.', request, env);
       return proxy(request, target, env);
     }
 
     if (url.pathname === '/' && url.searchParams.has('url')) {
       let target;
-      try { target = new URL(url.searchParams.get('url').trim()); } catch { return textResponse(400, 'Geçersiz adres.'); }
-      if (target.protocol !== 'http:' && target.protocol !== 'https:') return textResponse(400, 'Yalnızca http ve https adresleri açılabilir.');
+      try { target = new URL(url.searchParams.get('url').trim()); } catch { return textResponse(400, 'Geçersiz adres.', request, env); }
+      if (target.protocol !== 'http:' && target.protocol !== 'https:') return textResponse(400, 'Yalnızca http ve https adresleri açılabilir.', request, env);
       return redirect(toProxyPath(target));
     }
 
-    if (url.pathname === '/') return textResponse(200, 'NexSearch aktarıcısı çalışıyor. Kullanım: /?url=https://ornek.com');
+    if (url.pathname === '/') return textResponse(200, 'NexSearch aktarıcısı çalışıyor. Kullanım: /?url=https://ornek.com', request, env);
 
     // Kök-göreli adres ("/ara?q=x"): hangi siteye ait olduğu Referer'dan, yoksa son açılan siteden bulunur.
     let origin = null;
@@ -374,9 +393,9 @@ export default {
       } catch {}
     }
     if (!origin) origin = getCookie(request, ORIGIN_COOKIE);
-    if (!origin) return textResponse(404, 'Bu adres hangi siteye ait bilinmiyor. Siteyi NexSearch üzerinden yeniden aç.');
+    if (!origin) return textResponse(404, 'Bu adres hangi siteye ait bilinmiyor. Siteyi NexSearch üzerinden yeniden aç.', request, env);
     let target;
-    try { target = new URL(url.pathname + url.search, origin); } catch { return textResponse(400, 'Geçersiz adres.'); }
+    try { target = new URL(url.pathname + url.search, origin); } catch { return textResponse(400, 'Geçersiz adres.', request, env); }
     return redirect(toProxyPath(target), request.method === 'POST' ? 307 : 302);
   },
 };
