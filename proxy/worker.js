@@ -395,7 +395,7 @@ export default {
     if (!origin) origin = getCookie(request, ORIGIN_COOKIE);
     if (!origin) return textResponse(404, 'Bu adres hangi siteye ait bilinmiyor. Siteyi NexSearch üzerinden yeniden aç.', request, env);
     let target;
-    try { target = new URL(url.pathname + url.search, origin); } catch { return textResponse(400, 'Geçersiz adres.'); }
+    try { target = new URL(url.pathname + url.search, origin); } catch { return textResponse(400, 'Geçersiz adres.', request, env); }
     return redirect(toProxyPath(target), request.method === 'POST' ? 307 : 302);
   },
 };
