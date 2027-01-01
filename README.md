@@ -1,4 +1,5 @@
 <p align="center">
+  <a href="https://github.com/emirhanayyildiz/nexsearch/actions/workflows/ci.yml"><img src="https://github.com/emirhanayyildiz/nexsearch/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
   <img src="./docs/assets/banner.jpg" alt="NexSearch: search through the relay" width="100%">
 </p>
 
@@ -9,9 +10,7 @@
   <img src="https://img.shields.io/badge/license-MIT-a8d8dd?style=flat-square&labelColor=0f1e26" alt="License: MIT">
 </p>
 
-NexSearch is a search page that sends every search and every site you open through a web relay.
-The search engine and the sites you visit see the relay's address, not yours. Shortcuts, history
-and settings never leave the browser.
+NexSearch is a search page that routes supported searches and proxied page requests through a web relay. For requests handled by the relay, the destination sees the relay's egress address rather than the visitor's direct IP. Shortcuts, history and settings stay in the browser. This is a narrow network-routing privacy feature, not a promise of complete anonymity.
 
 **Live:** https://nexsearchh.vercel.app (English at [`/en`](https://nexsearchh.vercel.app/en))
 
@@ -29,7 +28,7 @@ and settings never leave the browser.
 
 ## Features
 
-- **Everything through the relay**: searches, results, and every link you click on them open through the relay, so your IP address never reaches the engine or the site.
+- **Relay-based routing**: supported searches, results, and proxied links use the relay, so the destination receives the relay's egress address instead of the visitor's direct IP. Unsupported sites may fail to load; browser fingerprinting, signed-in accounts, and service-side operational logs are separate privacy considerations.
 - **Its own relay**: a Cloudflare Worker rewrites pages on the fly (HTMLRewriter) and adds a restrictive network policy that limits page resource connections to the relay origin. Inline scripts remain enabled for compatibility, so this is not a strict nonce-based CSP.
 - **Search relay**: DuckDuckGo, Bing and Google's suggestion service block Cloudflare's addresses, so the Worker fetches them through a small, key-protected relay on a separate server. It only opens those hosts, never sees the visitor's IP and sends a generic User-Agent.
 - **Quick search shortcuts**: `!yt`, `!w`, `!gh`, `!r`, `!x`, `!t`, `!m`, `!a` and more, at the start or end of a search.
@@ -78,7 +77,7 @@ cp -a site /tmp/nexsearch-deploy && cd /tmp/nexsearch-deploy
 vercel deploy --prod --yes
 ```
 
-The Worker deploys with Wrangler and reads two secrets, `RELAY_URL` and `RELAY_SECRET`:
+The Worker deploys with Wrangler and reads two secrets, `RELAY_URL` and `RELAY_SECRET`. For local development, copy [`proxy/.dev.vars.example`](proxy/.dev.vars.example) to `proxy/.dev.vars` and replace the placeholders. For the Node relay, copy [`relay/.env.example`](relay/.env.example) to `relay/.env` and set a unique secret of at least 32 characters. Never commit either local secrets file.
 
 ```bash
 cd proxy

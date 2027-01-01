@@ -24,3 +24,8 @@ jobs:
           node --check site/assets/app.js
       - run: node --test
       - run: python -m unittest discover -s tests -v
+
+      - name: Compile Python tooling
+        run: python -m compileall -q tools
+      - name: Build both language variants
+        run: NX_OUT=/tmp/nexsearch-ci python tools/build.py
