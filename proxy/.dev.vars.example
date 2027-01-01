@@ -1,0 +1,6 @@
+# Cloudflare Worker local-development variables
+# Use `wrangler secret put` for production secrets; do not commit .dev.vars.
+RELAY_URL=http://127.0.0.1:8120
+RELAY_SECRET=replace-with-a-random-secret-at-least-32-characters
+# Optional comma-separated preview/custom frontend origins.
+APP_ORIGINS=http://localhost:8765,http://127.0.0.1:8765
