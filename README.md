@@ -1,4 +1,5 @@
 <p align="center">
+  <a href="https://github.com/emirhanayyildiz/nexsearch/actions/workflows/ci.yml"><img src="https://github.com/emirhanayyildiz/nexsearch/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
   <img src="./docs/assets/banner.jpg" alt="NexSearch: search through the relay" width="100%">
 </p>
 
@@ -78,7 +79,7 @@ cp -a site /tmp/nexsearch-deploy && cd /tmp/nexsearch-deploy
 vercel deploy --prod --yes
 ```
 
-The Worker deploys with Wrangler and reads two secrets, `RELAY_URL` and `RELAY_SECRET`:
+The Worker deploys with Wrangler and reads two secrets, `RELAY_URL` and `RELAY_SECRET`. For local development, copy [`proxy/.dev.vars.example`](proxy/.dev.vars.example) to `proxy/.dev.vars` and replace the placeholders. For the Node relay, copy [`relay/.env.example`](relay/.env.example) to `relay/.env` and set a unique secret of at least 32 characters. Never commit either local secrets file.
 
 ```bash
 cd proxy
